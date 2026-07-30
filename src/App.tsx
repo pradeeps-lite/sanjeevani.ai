@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   AIRecommendation,
   FamilyMember,
@@ -73,6 +73,49 @@ export default function App() {
   const [isSOSModalOpen, setIsSOSModalOpen] = useState(false);
   const [isAddReminderOpen, setIsAddReminderOpen] = useState(false);
   const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
+
+  // Real Device Motion Accelerometer Shake Detection for Auto SOS Trigger
+  useEffect(() => {
+    let lastX = 0;
+    let lastY = 0;
+    let lastZ = 0;
+    let lastTime = 0;
+
+    const handleDeviceMotion = (e: DeviceMotionEvent) => {
+      const acc = e.accelerationIncludingGravity || e.acceleration;
+      if (!acc || acc.x === null || acc.y === null || acc.z === null) return;
+
+      const now = Date.now();
+      if (now - lastTime > 120) {
+        const timeDiff = now - lastTime;
+        lastTime = now;
+
+        const deltaX = Math.abs(acc.x - lastX);
+        const deltaY = Math.abs(acc.y - lastY);
+        const deltaZ = Math.abs(acc.z - lastZ);
+
+        // Shake speed calculation threshold
+        const totalDelta = deltaX + deltaY + deltaZ;
+        if (totalDelta > 20 || (deltaX > 10 && deltaY > 10)) {
+          setIsSOSModalOpen(true);
+        }
+
+        lastX = acc.x;
+        lastY = acc.y;
+        lastZ = acc.z;
+      }
+    };
+
+    if (typeof window !== 'undefined' && 'DeviceMotionEvent' in window) {
+      window.addEventListener('devicemotion', handleDeviceMotion);
+    }
+
+    return () => {
+      if (typeof window !== 'undefined' && 'DeviceMotionEvent' in window) {
+        window.removeEventListener('devicemotion', handleDeviceMotion);
+      }
+    };
+  }, []);
 
   // Toggle Medicine Taken Checklist
   const handleToggleTakeMedicine = (medId: string, slotIdx: number) => {
@@ -234,7 +277,10 @@ export default function App() {
       <ShakeSOSModal
         isOpen={isSOSModalOpen}
         onClose={() => setIsSOSModalOpen(false)}
-        onConfirmSOS={() => setActiveScreen('emergency-help')}
+        onConfirmSOS={() => {
+          setIsSOSModalOpen(false);
+          setActiveScreen('emergency-help');
+        }}
         userLocation={userLocation}
       />
 
