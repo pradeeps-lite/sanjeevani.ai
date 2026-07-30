@@ -227,10 +227,16 @@ Return a valid JSON object matching this schema.`;
         });
       }
 
+      let mimeType = "image/jpeg";
+      const mimeMatch = imageBase64.match(/^data:(image\/\w+);base64,/);
+      if (mimeMatch) {
+        mimeType = mimeMatch[1];
+      }
       const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, "");
+
       const imagePart = {
         inlineData: {
-          mimeType: "image/jpeg",
+          mimeType: mimeType,
           data: cleanBase64,
         },
       };
@@ -241,9 +247,7 @@ Return a valid JSON object matching the requested schema.`;
 
       const response = await client.models.generateContent({
         model: "gemini-3.6-flash",
-        contents: {
-          parts: [imagePart, { text: promptText }],
-        },
+        contents: [imagePart, promptText],
         config: {
           systemInstruction: MEDICAL_SYSTEM_INSTRUCTION,
           responseMimeType: "application/json",
